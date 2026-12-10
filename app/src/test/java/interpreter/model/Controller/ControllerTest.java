@@ -4,8 +4,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import interpreter.controller.Controller;
 import interpreter.model.PrgState;
+import interpreter.model.exp.ReadHeapExp;
+import interpreter.model.exp.ValueExp;
+import interpreter.model.exp.VarExp;
+import interpreter.model.stmt.CompStmt;
+import interpreter.model.stmt.ForkStmt;
 import interpreter.model.stmt.IStmt;
+import interpreter.model.stmt.NewStmt;
 import interpreter.model.stmt.NopStmt;
+import interpreter.model.stmt.PrintStmt;
+import interpreter.model.stmt.VarDeclStmt;
 import interpreter.model.type.IntType;
 import interpreter.model.type.RefType;
 import interpreter.model.value.IntValue;
@@ -14,6 +22,7 @@ import interpreter.repository.Repository;
 import interpreter.view.Examples;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -123,5 +132,38 @@ class ControllerTest {
         PrgState s = run(Examples.EX10);
         assertEquals(List.of(new IntValue(4), new IntValue(3), new IntValue(2), new IntValue(1), new IntValue(0)),
                 s.getOut().toList());
+    }
+
+    @Test
+    void example11GivesTheResultOfTheLab() throws Exception {
+        PrgState main = PrgState.of(Examples.EX11);
+        Repository repo = new Repository(main, dir.resolve("log.txt").toString());
+        new Controller(repo, false).allStep();
+        PrgState child = repo.getPrgList().getFirst();
+
+        assertNotEquals(main.getId(), child.getId());
+        assertEquals(new IntValue(10), main.getSymTable().lookup("v"));
+        assertEquals(new IntValue(32), child.getSymTable().lookup("v"));
+        assertEquals(new RefValue(1, new IntType()), child.getSymTable().lookup("a"));
+        assertEquals(Map.of(1, new IntValue(30)), main.getHeap().getContent());
+        assertEquals(List.of(new IntValue(10), new IntValue(30), new IntValue(30), new IntValue(32)),
+                main.getOut().toList().stream().sorted(Comparator.comparing(Object::toString)).toList());
+    }
+
+    @Test
+    void theCollectorKeepsALocationUsedOnlyByAChildThread() throws Exception {
+        IStmt program = new CompStmt(new VarDeclStmt("a", new RefType(new IntType())),
+                new CompStmt(new ForkStmt(new CompStmt(
+                        new NewStmt("a", new ValueExp(new IntValue(5))),
+                        new PrintStmt(new ReadHeapExp(new VarExp("a"))))),
+                        new CompStmt(new NopStmt(), new CompStmt(new NopStmt(), new NopStmt()))));
+        assertEquals(List.of(new IntValue(5)), run(program).getOut().toList());
+    }
+
+    @Test
+    void theLogShowsTheIdOfEveryThread() throws Exception {
+        run(Examples.EX11);
+        String log = Files.readString(dir.resolve("log.txt"));
+        assertEquals(2, log.lines().filter(line -> line.startsWith("Id: ")).distinct().count());
     }
 }
