@@ -28,6 +28,8 @@ import interpreter.model.value.BoolValue;
 import interpreter.model.value.IntValue;
 import interpreter.model.value.StringValue;
 
+import java.util.List;
+
 public final class Examples {
     private Examples() {
     }
@@ -141,4 +143,19 @@ public final class Examples {
                                                                     new PrintStmt(new ReadHeapExp(new VarExp("a"))))))),
                                             new CompStmt(new PrintStmt(new VarExp("v")),
                                                     new PrintStmt(new ReadHeapExp(new VarExp("a")))))))));
+
+    // int v; v = true   (wrong: v is int, true is bool)
+    public static final IStmt EX12 = new CompStmt(new VarDeclStmt("v", new IntType()),
+            new AssignStmt("v", new ValueExp(new BoolValue(true))));
+
+    // bool c; c = true; (if c then int x else int x); print(x)   (wrong: x only exists inside the if)
+    public static final IStmt EX13 = new CompStmt(new VarDeclStmt("c", new BoolType()),
+            new CompStmt(new AssignStmt("c", new ValueExp(new BoolValue(true))),
+                    new CompStmt(new IfStmt(new VarExp("c"),
+                            new VarDeclStmt("x", new IntType()),
+                            new VarDeclStmt("x", new IntType())),
+                            new PrintStmt(new VarExp("x")))));
+
+    public static final List<IStmt> ALL = List.of(EX1, EX2, EX3, EX4, EX5, EX6, EX7,
+            EX8, EX9, EX10, EX11, EX12, EX13);
 }
