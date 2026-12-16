@@ -1,5 +1,6 @@
 plugins {
     application
+    id("org.openjfx.javafxplugin") version "0.1.0"
 }
 
 repositories {
@@ -17,19 +18,26 @@ java {
     }
 }
 
+javafx {
+    version = "25"
+    modules = listOf("javafx.controls", "javafx.fxml")
+}
+
 application {
-    mainClass = "interpreter.Main"
+    mainClass = "interpreter.view.gui.GuiMain"
 }
 
 tasks.named<JavaExec>("run") {
+    workingDir = rootDir
+}
+
+tasks.register<JavaExec>("runText") {
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass = "interpreter.Main"
     standardInput = System.`in`
+    workingDir = rootDir
 }
 
 tasks.named<Test>("test") {
     useJUnitPlatform()
-}
-
-tasks.named<JavaExec>("run") {
-    standardInput = System.`in`
-    workingDir = rootDir
 }
