@@ -67,7 +67,40 @@ public class Controller {
                 prgList = removeCompletedPrg(repo.getPrgList());
             }
         } finally {
+            shutdown();
+        }
+    }
+
+    public boolean runOneRound() throws MyException, InterruptedException {
+        if (executor == null)
+            executor = Executors.newFixedThreadPool(2);
+        List<PrgState> prgList = removeCompletedPrg(repo.getPrgList());
+        if (prgList.isEmpty()) {
+            shutdown();
+            return false;
+        }
+        try {
+            collectGarbage(prgList);
+            oneStepForAllPrg(prgList);
+            return true;
+        } catch (MyException | InterruptedException e) {
+            shutdown();
+            throw e;
+        }
+    }
+
+    public boolean isFinished() {
+        return removeCompletedPrg(repo.getPrgList()).isEmpty();
+    }
+
+    public List<PrgState> getPrgList() {
+        return repo.getPrgList();
+    }
+
+    public void shutdown() {
+        if (executor != null) {
             executor.shutdownNow();
+            executor = null;
         }
     }
 
